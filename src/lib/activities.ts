@@ -1,4 +1,4 @@
-export type Activity={id:string;label:string;icon:string;description:string;action:string;reward:string;x:number;z:number;seconds:number};
+export type Activity={id:string;label:string;icon:string;description:string;action:string;reward:string;x:number;z:number;seconds:number;targetCity?:string};
 const a=(id:string,label:string,icon:string,description:string,action:string,reward:string,x:number,z:number,seconds=12):Activity=>({id,label,icon,description,action,reward,x,z,seconds});
 export const activities:Record<string,Activity[]>={
  france:[
@@ -32,8 +32,7 @@ export const activities:Record<string,Activity[]>={
  a("helicopter","Aurora helicopter flight","🚁","Lift off above Lapland’s forests, frozen lakes, Santa’s village and our little snow house. Fly beneath the northern lights with panoramic aerial views.","Take our helicopter flight","A sky full of dreams",-3,-9,28)]
 };
 export const trainActivities:Activity[]=[
- a("train-view","Panoramic window","🪟","Sit back and watch the changing winter landscapes from the window.","Enjoy the view","A window to winter",0,1,10),
- a("train-suite","Private first-class suite","🛋️","Explore the velvet lounge, warm reading lamps and private bed.","Take a quiet moment","First-class comfort",0,-5.9,8)
+ a("train-view","Panoramic window view","🪟","Relax at the panoramic window and watch the snowy scenery pass for as long as you wish.","Take our window seat","A window to winter",0,2.2,90)
 ];
 export const cabinActivities:Activity[]=[
  a("cabin-aurora","Glass roof lounge","🌌","Relax under the glass roof and look straight up into the northern lights.","Watch the aurora","Our private sky",0,-5.7,12),

@@ -2,6 +2,7 @@ import * as T from "three";
 import { buildCountryMarket } from "./market-designs";
 import {buildItemModel,disposeModel} from "./item-models";
 import {hasScenicRide,createScenicRide} from "./scenic-rides";
+import {buildLuxuryTrain,createTrainTransfer} from "./train-design";
 
 const rand=(a,b)=>a+Math.random()*(b-a);
 const color=(v)=>new T.Color(v);
@@ -19,8 +20,8 @@ export function createWorld(host,options,callbacks){
  host.appendChild(renderer.domElement);renderer.domElement.style.touchAction="none";
  const cam=new T.PerspectiveCamera(66,host.clientWidth/Math.max(1,host.clientHeight),.08,160);
  const initialYaw=kind==="market"?({france:0,germany:.10,switzerland:.27,austria:-.08,sweden:-.43,finland:-.17}[d?.id]||0):0;const initialPitch=kind==="market"?({france:.085,germany:.025,switzerland:.14,austria:.075,sweden:0,finland:.20}[d?.id]||0):0;
- let yaw=initialYaw,pitch=initialPitch,disposed=false,paused=false,active=true,nav=null,time=0,experience=null;const displays=[],activityProps=new Map();
- const start=kind==="train"?[0,1.55,4.6]:kind==="cabin"?[0,1.65,5]:kind==="proposal"||kind==="ending"?[0,2.2,9.4]:kind==="market"?({france:[0,1.75,13],germany:[1.4,1.75,12],switzerland:[-1.0,1.75,13],austria:[-1.1,1.75,14],sweden:[-1.6,1.75,13],finland:[-1.0,1.75,13]}[d?.id]||[0,1.75,13]):[0,1.75,13];
+ let yaw=initialYaw,pitch=initialPitch,disposed=false,paused=false,active=true,nav=null,time=0,experience=null,trainWorld=null;const displays=[],activityProps=new Map();
+ const start=kind==="train"?[0,1.68,7.45]:kind==="cabin"?[0,1.65,5]:kind==="proposal"||kind==="ending"?[0,2.2,9.4]:kind==="market"?({france:[0,1.75,13],germany:[1.4,1.75,12],switzerland:[-1.0,1.75,13],austria:[-1.1,1.75,14],sweden:[-1.6,1.75,13],finland:[-1.0,1.75,13]}[d?.id]||[0,1.75,13]):[0,1.75,13];
  cam.position.set(...start);
  const colliders=[],targets=[],animated=[],travelScenery=[];
  const mats={snow:makeMat(0xe8f0fc),roof:makeMat(0x5b282a),wood:makeMat(0x61412c),lightWood:makeMat(0x976e47),dark:makeMat(0x27232a),green:makeMat(0x164b3f),green2:makeMat(0x326a55),gold:makeMat(0xcda464,0x4b2807,.4),glass:makeMat(0xffd397,0xc8842e,.27),white:makeMat(0xc6d6e8),stone:makeMat(0x70798a),red:makeMat(0xb43f44),blue:makeMat(0x234d6c),track:makeMat(0x51545b),ring: new T.MeshStandardMaterial({color:0xffcc76,metalness:.85,roughness:.19,emissive:0x663600,emissiveIntensity:.35})};
@@ -104,34 +105,10 @@ export function createWorld(host,options,callbacks){
   const platform=railTrain(5,-17);collide(5,-17,3,22);sign("BOARDING","PARIS • FIRST STOP",0,3.15,-18,4.3,1);tree(-7,-9,.85);tree(7,9,1);for(let z of [7,-9,-17]){lamp(-3.5,z);lamp(3.5,z)}point(0,4,4,55,15);point(0,4,-15,55,15);snow();}
  function market(){buildCountryMarket({d,mobile,scene,mats,makeMat,box,sphere,cone,cylinder,beam,mesh,group,bulb,point,sign,roof,tree,lamp,gift,windowFrame,facade,stall,snowyPine,railTrain,collide,snow,animated});}
  function train(){
-  sky(d?.id==="finland");const velvet=makeMat(0x244e43),walnut=makeMat(0x50301e),brass=makeMat(0xc7a25b,0x382306,.36),ivory=makeMat(0xe7c99a),carpet=makeMat(0x6b2438);
-  box(0,-.12,0,6,.24,17,walnut);box(0,3.85,0,6.2,.25,17,ivory);box(0,.015,0,2.0,.04,16.4,carpet);
-  for(let z=-7.9;z<8;z+=.43){box(-.84,.044,z,.045,.018,.38,brass);box(.84,.044,z,.045,.018,.38,brass)}
-  for(let z of [-8.45,8.45]){box(0,1.8,z,6,3.6,.24,walnut);box(0,1.38,z>0?z-.14:z+.14,1.5,2.7,.08,velvet)}
-  sign("AURORA EXPRESS","FIRST CLASS • "+d.city.toUpperCase(),0,3.18,-8.30,4.6,.65);
-  const glass=new T.MeshPhysicalMaterial({color:0x92b5d8,opacity:.10,transparent:true,roughness:.09,depthWrite:false});
-  for(let side of [-1,1]){
-   box(side*3,.45,0,.22,.90,17,walnut);box(side*3,3.48,0,.24,.73,17,walnut);
-   for(let z of [-7.8,-4.6,-1.4,1.8,5,8.2]){box(side*3,1.9,z,.25,3.78,.34,walnut);box(side*2.86,1.9,z,.08,3.6,.10,brass)}
-   for(let z of [-6.2,-3,-.0,3.4,6.6]){box(side*3,2.1,z,.035,2.22,2.8,glass);box(side*2.82,3.05,z,.08,.16,2.82,brass);for(let dz of [-1.2,1.2])box(side*2.72,2.17,z+dz,.16,2.21,.34,carpet)}
-   for(let z of [1,4.2,6.6]){box(side*2.26,.42,z,1.18,.56,1.76,velvet);box(side*2.77,.98,z,.27,1.18,1.76,velvet);box(side*2.22,.99,z-.86,1.03,.19,.22,velvet);box(side*2.22,.99,z+.86,1.03,.19,.22,velvet);for(let dz of [-.55,.55])box(side*2.66,.70,z+dz,.13,.61,.58,ivory);box(side*1.67,1.05,z,.74,.11,1.10,walnut);cylinder(side*1.67,.53,z,.065,1.02,.065,brass);cylinder(side*1.67,1.12,z,.13,.028,.13,mats.white);bulb(side*1.67,1.28,z,scene,.068);collide(side*2.3,z,1.30,1.78)}
-  }
-  // Seating and sleeping suite at the rear of the coach, accessible by the central aisle.
-  box(-2.18,.48,-5.5,1.46,.79,3.6,walnut);box(-2.18,.91,-5.5,1.38,.18,3.48,mats.white);box(-2.18,1.06,-6.72,1.23,.28,.68,ivory);box(-2.18,1.07,-4.8,1.37,.20,1.70,carpet);collide(-2.18,-5.5,1.5,3.5);
-  box(2.2,.52,-5.5,1.36,.75,3.3,velvet);box(2.81,1.09,-5.5,.24,1.12,3.3,velvet);for(let z of [-6.5,-5.5,-4.5])box(2.54,1.05,z,.22,.52,.68,ivory);collide(2.2,-5.5,1.45,3.4);
-  for(let z of [-6,-2,2,6]){box(0,3.65,z,.40,.16,1.25,mats.glass);for(let x of [-.65,.65])bulb(x,3.49,z,scene,.115)}
-  sign("PRIVATE SUITE","Chahat & Ritika",0,2.86,-3.5,2.9,.51);point(0,2.9,1,72,12);point(0,2.8,-5,58,10);
-  box(0,-.66,0,115,.5,200,mats.snow);
-  // Separate travelling scenery for every destination.
-  for(let side of [-1,1])for(let i=0;i<14;i++){const x=side*(9+rand(1,13)),z=-62+i*9.5;const g=group(x,0,z);g.userData.dynamic=true;
-    if(["france","germany","austria"].includes(d?.id)){
-      const wall=makeMat([0xb49178,0x927058,0xbbac98][i%3]);facade(0,0,3.7+rand(0,2.0),3.4+rand(0,3.8),3.6,g,wall);if(i%2===0)lamp(side*2,1,g);
-    }else{snowyPine(0,0,rand(.8,2.3),g);if(i%3===0)snowyPine(side*4,3,rand(.9,1.7),g)}
-    travelScenery.push(g);
-  }
-  if(d?.id==="switzerland")for(let i=0;i<9;i++){const x=(i%2?1:-1)*(26+rand(0,12)),z=-60+i*15;const mountain=group(x,0,z);cone(0,9,0,14,21,18,mats.stone,mountain);cone(0,15.8,0,7.8,10,10,mats.snow,mountain);mountain.userData.dynamic=true;travelScenery.push(mountain)}
-  if(d?.id==="sweden"){box(17,-.36,0,20,.12,145,makeMat(0x6d9fb9,0,.20));for(let i=0;i<12;i++)lamp(6,-55+i*10)}
-  animated.push((t,dt)=>{for(const g of travelScenery){g.position.z+=dt*10;if(g.position.z>71)g.position.z-=143}});
+  sky(d?.id==="finland");
+  // Keep clear panoramic views while the warm observation-car lighting stays intact.
+  scene.fog=new T.FogExp2(fogColor,.008);
+  trainWorld=buildLuxuryTrain({scene,d,mobile,mats,makeMat,box,sphere,cone,cylinder,beam,mesh,group,bulb,point,sign,roof,collide,animated,snowyPine});
  }
  function cabin(){sky(true);box(0,-.15,-2,10,.3,16,mats.lightWood);for(let j=0;j<20;j++)box(-4.5+j*.47,.01,-2,.018,.014,16,mats.wood);for(let side of [-1,1]){box(side*5,1.65,-2,.25,3.4,16,mats.wood);for(let y=.35;y<3.5;y+=.38)box(side*4.83,y,-2,.10,.065,16,mats.lightWood)}box(0,1.7,6.1,10,3.4,.22,mats.wood);for(let xx of [-3.85,3.85])box(xx,3.5,-2,2.3,.24,16,mats.wood);box(0,3.48,-2,5.35,.08,16,new T.MeshPhysicalMaterial({color:0x94bedb,transparent:true,opacity:.08,roughness:.1,depthWrite:false}));for(let z of [-8,-5,-2,1,4])box(0,3.46,z,5.6,.14,.14,mats.wood);box(-3.55,1.68,-9.9,2.8,3.4,.25,mats.wood);box(3.55,1.68,-9.9,2.8,3.4,.25,mats.wood);box(0,3.3,-9.9,4.3,.3,.25,mats.wood);box(0,1.5,-10.05,4.15,3,.05,new T.MeshPhysicalMaterial({color:0x94bedb,transparent:true,opacity:.13,roughness:.1,depthWrite:false}));sign("OUR WINTER HOME","CHAHAT  ♥  RITIKA",0,3.18,-9.75,4.2,.78);box(0,-.3,-20,90,.26,40,mats.snow);forest();
   let g=group(0,0,-2);box(-4.65,1.6,0,.6,3.3,2.6,mats.stone,g);box(-4.24,.68,0,.25,1.25,1.65,mats.dark,g);for(let z=-.5;z<=.5;z+=.32){let log=cylinder(-4.02,.23,z,.12,.8,.12,mats.wood,g);log.rotation.z=Math.PI/2}const flameMat=makeMat(0xffaa43,0xff5e08);for(let i=0;i<7;i++){const f=cone(-3.97+rand(-.1,.15),.5,rand(-.55,.55),.14,.6,.18,flameMat,g);f.userData.dynamic=true;animated.push(t=>{f.scale.y=.4+.32*Math.sin(t*5+i);f.position.y=.45+.08*Math.sin(t*6+i)})}point(-3.3,1.2,-2,56,8,0xff8c42);
@@ -187,7 +164,7 @@ export function createWorld(host,options,callbacks){
  }
  if(kind==="station"){sky();station()}else if(kind==="market"){sky(d.id==="finland");market()}else if(kind==="train")train();else if(kind==="cabin")cabin();else outdoor();
  // Location indicators: visible in-world signposts and direct click targets.
- for(const place of places){const g=group(place.x,0,place.z);g.userData.dynamic=true;const label=sign(place.label.toUpperCase(),place.hint,0,1.88,0,1.95,.48,g);label.material.depthTest=true;label.renderOrder=5;if(kind==="train"){label.scale.multiplyScalar(.65);label.position.y=2.12}const dot=mesh(new T.TorusGeometry(.35,.04,8,30),mats.gold,0,.05,0,1,1,1,g);dot.rotation.x=Math.PI/2;const beacon=mesh(new T.OctahedronGeometry(.14),mats.glass,0,1.34,0,1,1,1,g);targets.push({place,g,label,beacon,dot});animated.push(t=>{beacon.position.y=1.30+Math.sin(t*2.7)*.12;beacon.rotation.y=t;label.quaternion.copy(cam.quaternion)})}
+ for(const place of kind==="train"?[]:places){const g=group(place.x,0,place.z);g.userData.dynamic=true;const label=sign(place.label.toUpperCase(),place.hint,0,1.88,0,1.95,.48,g);label.material.depthTest=true;label.renderOrder=5;if(kind==="train"){label.scale.multiplyScalar(.65);label.position.y=2.12}const dot=mesh(new T.TorusGeometry(.35,.04,8,30),mats.gold,0,.05,0,1,1,1,g);dot.rotation.x=Math.PI/2;const beacon=mesh(new T.OctahedronGeometry(.14),mats.glass,0,1.34,0,1,1,1,g);targets.push({place,g,label,beacon,dot});animated.push(t=>{beacon.position.y=1.30+Math.sin(t*2.7)*.12;beacon.rotation.y=t;label.quaternion.copy(cam.quaternion)})}
  // Batch repeated static geometry. Hundreds of snow-covered roofs, tree layers,
  // windows and beams share just a few GPU draw calls. Animated props stay independent.
  scene.updateMatrixWorld(true);
@@ -224,7 +201,7 @@ export function createWorld(host,options,callbacks){
    scene.add(new T.Points(geometry,new T.PointsMaterial({map:glowTex,color:batch.color,size:batch.size*1.75,transparent:true,opacity:.88,depthWrite:false,blending:T.AdditiveBlending,fog:false,toneMapped:false})));
  }
  const keys=new Set(),joystick={x:0,y:0},ray=new T.Raycaster(),pointer=new T.Vector2();let drag=null,closest=null,frame=0,last=0;
- const limits=kind==="cabin"?{x:4.45,zmin:-8.9,zmax:5.85}:kind==="train"?{x:2.3,zmin:-7.6,zmax:7.6}:{x:kind==="market"?12.35:10,zmin:-25,zmax:18};
+ const limits=kind==="cabin"?{x:4.45,zmin:-8.9,zmax:5.85}:kind==="train"?{x:2.53,zmin:-8.65,zmax:8.65}:{x:kind==="market"?12.35:10,zmin:-25,zmax:18};
  function allowed(x,z){return Math.abs(x)<limits.x&&z>limits.zmin&&z<limits.zmax&&!colliders.some(c=>Math.abs(x-c.x)<c.w&&Math.abs(z-c.z)<c.d)}
  function move(dx,dz){let x=cam.position.x+dx,z=cam.position.z+dz;if(allowed(x,cam.position.z))cam.position.x=x;if(allowed(cam.position.x,z))cam.position.z=z}
  const shortest=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -269,7 +246,8 @@ export function createWorld(host,options,callbacks){
   if(experience)finishRide(false);
   nav=null;keys.clear();joystick.x=joystick.y=0;
   const id=activity.id;let stage=null;
-  if(hasScenicRide(id)){try{stage=createScenicRide(id,mobile)}catch(e){console.error("Scenic ride could not initialize",e);return false}}
+  if(id==="train-board"||id==="train-exit"){try{stage=createTrainTransfer(id==="train-board"?"board":"exit",activity.targetCity||d?.city||"Paris",mobile)}catch(e){console.error("Train transfer failed",e);return false}}
+  else if(hasScenicRide(id)){try{stage=createScenicRide(id,mobile)}catch(e){console.error("Scenic ride could not initialize",e);return false}}
   experience={activity,startAt:performance.now(),elapsed:0,original:cam.position.clone(),yaw,pitch,prop:null,stage,lookX:0,lookY:0,held:false};
   if(stage){cam.fov=73;cam.far=270;cam.updateProjectionMatrix();experience.stage.update(0,0,0,cam);return true;}
 
@@ -310,12 +288,12 @@ export function createWorld(host,options,callbacks){
   else if(id==="arctic")set(0,1.8,5-12*p,0,3,-28);
   else if(id==="igloo")set(8.3,1.18,11,8.3+.7*Math.sin(angle),5,11-.9*Math.cos(angle));
   else if(id==="snowwalk")set(1.4*Math.sin(angle),1.8,-9-13*p,0,8,-30);
-  else if(id==="train-view")set(.7,1.55,1.45,-10,1.8,1.45);
+  else if(id==="train-view"){const side=d?.id==="france"?-1:1;set(side*1.07,1.91,2.75,side*28,4.7,1.7+Math.sin(e.elapsed*.07)*3.2);}
   else if(id==="train-suite")set(.05,1.55,-6.0,-2.4,1.15,-5.6);
   else if(id==="cabin-aurora")set(0,1.7,-4.8,.2*Math.sin(angle),9,-9);
   else if(id==="cabin-fire")set(-2.0,1.3,-1.3,-4.1,.75,-2);
   else {set(a.x+Math.sin(angle)*.5,1.6,a.z+2.7,a.x+.55,.95,a.z-.65);if(e.prop)e.prop.scale.setScalar(Math.min(1,.05+p*3))}
-  cam.rotateY(e.lookX);cam.rotateX(e.lookY);if(p>=1)finishRide(true);
+  cam.rotateY(e.lookX);cam.rotateX(e.lookY);if(p>=1&&id!=="train-view")finishRide(true);
  }
  function focusPhoto(id="photo"){
   if(kind!=="market")return;
@@ -329,7 +307,7 @@ export function createWorld(host,options,callbacks){
  const keydown=e=>{if(!active||paused)return;let k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","e","escape"].includes(k)){if(k!=="escape"&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLTextAreaElement))e.preventDefault();keys.add(k);if(k==="e"&&!e.repeat)interact();if(k!=="e")nav=null}};
  const keyup=e=>keys.delete(e.key.toLowerCase());
  function blur(){keys.clear();joystick.x=joystick.y=0;drag=null}
- function down(e){if(!active||(paused&&!experience))return;drag={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false};renderer.domElement.setPointerCapture(e.pointerId)}
+ function down(e){if(!active||(paused&&!experience)||experience?.activity.id.startsWith("train-")&&experience.activity.id!=="train-view")return;drag={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,moved:false};renderer.domElement.setPointerCapture(e.pointerId)}
  function pointerMove(e){if(!drag||(paused&&!experience))return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.hypot(e.clientX-drag.ox,e.clientY-drag.oy)>4)drag.moved=true;if(experience){experience.lookX=T.MathUtils.clamp(experience.lookX-dx*.004,-Math.PI,Math.PI);experience.lookY=T.MathUtils.clamp(experience.lookY-dy*.003,-.75,.95);return;}yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch-dy*.003,-.62,1.35);if(drag.moved)nav=null}
  function up(e){if(drag&&!drag.moved&&!paused){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,cam);const hit=ray.intersectObjects(targets.map(t=>t.label),false)[0];if(hit){const target=targets.find(t=>t.label===hit.object);if(target){if(Math.hypot(cam.position.x-target.place.x,cam.position.z-target.place.z)<3.4)trigger(target.place.id);else go(target.place.id)}}}drag=null}
  window.addEventListener("keydown",keydown);window.addEventListener("keyup",keyup);window.addEventListener("blur",blur);renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",pointerMove);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",blur);
@@ -351,5 +329,5 @@ export function createWorld(host,options,callbacks){
   renderer.render(experience?.stage?.scene||scene,cam);
  }
  frame=requestAnimationFrame(tick);
- return {go,interact,playActivity,stopActivity(){finishRide(false)},holdActivity(value){if(experience)experience.held=value},showItem,showSouvenirs,setPaused(b){paused=b;keys.clear();joystick.x=joystick.y=0;drag=null},setJoystick(x,y){joystick.x=x;joystick.y=y;if(x||y)nav=null},resetView(){cam.position.set(...start);yaw=initialYaw;pitch=initialPitch;nav=null},capture(photoId){const old=cam.position.clone(),q=cam.quaternion.clone(),yp=[yaw,pitch];if(photoId==="romantic-photo"||photoId==="photo")focusPhoto(photoId);const drawn=targets.map(t=>t.g.visible);targets.forEach(t=>t.g.visible=false);renderer.render(experience?.stage?.scene||scene,cam);const shot=document.createElement("canvas");shot.width=Math.min(960,renderer.domElement.width);shot.height=Math.round(shot.width*renderer.domElement.height/renderer.domElement.width);shot.getContext("2d").drawImage(renderer.domElement,0,0,shot.width,shot.height);const data=shot.toDataURL("image/jpeg",.72);targets.forEach((t,i)=>t.g.visible=drawn[i]);cam.position.copy(old);cam.quaternion.copy(q);yaw=yp[0];pitch=yp[1];return data},dispose(){disposed=true;experience?.stage?.dispose();experience=null;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",pointerMove);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",blur);const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry);if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material]){set.add(m);for(const prop in m)if(m[prop]?.isTexture)set.add(m[prop])}}});set.add(glowTex);for(const obj of set)obj.dispose();renderer.dispose();renderer.domElement.remove();}};
+ return {go,interact,playActivity,setTrainMotion(v){trainWorld?.setMotion(v)},stopActivity(){finishRide(false)},holdActivity(value){if(experience)experience.held=value},showItem,showSouvenirs,setPaused(b){paused=b;keys.clear();joystick.x=joystick.y=0;drag=null},setJoystick(x,y){joystick.x=x;joystick.y=y;if(x||y)nav=null},resetView(){cam.position.set(...start);yaw=initialYaw;pitch=initialPitch;nav=null},capture(photoId){const old=cam.position.clone(),q=cam.quaternion.clone(),yp=[yaw,pitch];if(photoId==="romantic-photo"||photoId==="photo")focusPhoto(photoId);const drawn=targets.map(t=>t.g.visible);targets.forEach(t=>t.g.visible=false);renderer.render(experience?.stage?.scene||scene,cam);const shot=document.createElement("canvas");shot.width=Math.min(960,renderer.domElement.width);shot.height=Math.round(shot.width*renderer.domElement.height/renderer.domElement.width);shot.getContext("2d").drawImage(renderer.domElement,0,0,shot.width,shot.height);const data=shot.toDataURL("image/jpeg",.72);targets.forEach((t,i)=>t.g.visible=drawn[i]);cam.position.copy(old);cam.quaternion.copy(q);yaw=yp[0];pitch=yp[1];return data},dispose(){disposed=true;experience?.stage?.dispose();experience=null;cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener("keydown",keydown);window.removeEventListener("keyup",keyup);window.removeEventListener("blur",blur);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",pointerMove);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",blur);const set=new Set();scene.traverse(o=>{if(o.geometry)set.add(o.geometry);if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material]){set.add(m);for(const prop in m)if(m[prop]?.isTexture)set.add(m[prop])}}});set.add(glowTex);for(const obj of set)obj.dispose();renderer.dispose();renderer.domElement.remove();}};
 }

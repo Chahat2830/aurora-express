@@ -19,7 +19,7 @@ export type SceneKind="station"|"train"|"market"|"cabin"|"proposal"|"ending";
 export type Place={id:string;label:string;hint:string;x:number;z:number; icon:string};
 export function scenePlaces(kind:SceneKind,d?:Destination):Place[]{
  const extras=forScene(kind,d?.id).map(a=>({id:a.id,label:a.label,hint:a.action,x:a.x,z:a.z,icon:a.icon}));
- if(kind==="train")return [{id:"food",label:"First-class dining",hint:"Order a meal at your table",x:0,z:4,icon:"🍽️"},...extras,{id:"arrival",label:"Arrival doors",hint:"Continue to the next country",x:0,z:-7.1,icon:"🚪"}];
+ if(kind==="train")return [...extras,{id:"arrival",label:"Arrival doors",hint:"Open the doors and step onto the platform",x:0,z:-7.1,icon:"🚪"}];
  if(kind==="station") return [{id:"ticket",label:"Ticket office",hint:"Collect your golden tickets",x:-3,z:1,icon:"🎟️"},{id:"bank",label:"Dream Bank",hint:"Activate your unlimited card",x:3,z:1,icon:"💳"},{id:"board",label:"Aurora Express",hint:"Board the train to Paris",x:0,z:-15,icon:"🚆"}];
  if(kind==="market"&&d) {
   const details:Record<string,{food:string;shop:string;photoZ:number;wishZ:number;wishX:number;hint:string;foodX?:number;foodZ?:number;shopX?:number;shopZ?:number}>={
